@@ -49,7 +49,7 @@ class CrossPlatformHealthChecks(unittest.TestCase):
 
     def test_nonlinux_posix_memory_fallback(self):
         with mock.patch("builtins.open",side_effect=proc_missing),mock.patch.object(
-                 health.os,"sysconf",side_effect=fake_sysconf),mock.patch.object(
+                 health.os,"sysconf",side_effect=fake_sysconf,create=True),mock.patch.object(
                  health.sys,"platform","freebsd"):
             status,detail,value=health.check_memory_usage()
         self.assertEqual(status,"OK")
@@ -59,7 +59,7 @@ class CrossPlatformHealthChecks(unittest.TestCase):
     def test_nonlinux_posix_critical_threshold(self):
         with mock.patch("builtins.open",side_effect=proc_missing),mock.patch.object(
                 health.os,"sysconf",side_effect=lambda name: 4096 if name=="SC_PAGE_SIZE"
-                else (1000 if name=="SC_PHYS_PAGES" else 50)),mock.patch.object(
+                else (1000 if name=="SC_PHYS_PAGES" else 50),create=True),mock.patch.object(
                 health.sys,"platform","freebsd"):
             result=health.check_memory_usage()
         self.assertEqual(result[0],"CRITICAL")
@@ -92,7 +92,7 @@ class CrossPlatformHealthChecks(unittest.TestCase):
 
     def test_missing_procfs_load_uses_standard_library(self):
         with mock.patch("builtins.open",side_effect=proc_missing),mock.patch.object(
-             health.os,"getloadavg",return_value=(2.0,1.0,.5)),mock.patch.object(
+             health.os,"getloadavg",return_value=(2.0,1.0,.5),create=True),mock.patch.object(
              health.os,"cpu_count",return_value=4):
             status,detail,value=health.check_load_average()
         self.assertEqual((status,value),("OK",2.0))
@@ -100,7 +100,7 @@ class CrossPlatformHealthChecks(unittest.TestCase):
 
     def test_missing_procfs_load_without_fallback_is_warning(self):
         with mock.patch("builtins.open",side_effect=proc_missing),mock.patch.object(
-             health.os,"getloadavg",side_effect=OSError("unsupported")):
+             health.os,"getloadavg",side_effect=OSError("unsupported"),create=True):
             status,detail,value=health.check_load_average()
         self.assertEqual((status,value),("WARNING",0))
         self.assertIn("unsupported",detail)
